@@ -13,6 +13,18 @@
 
 #ifndef _FILEHEADER_H
 #define _FILEHEADER_H
+#include "BMP_types.h"
+
+/**
+ * Dieser Struct speichert die file_hdr & info_hdr der geöffnete DM datei.
+ */
+typedef struct 
+{
+   BITMAPFILEHEADER file_hdr;
+   BITMAPINFOHEADER info_hdr;
+}BM_Headers; 
+
+
 
 /**
  * @brief  Wird ganz am Anfang der Input-Verarbeitung aufgerufen (zu Beginn
@@ -28,6 +40,16 @@
  *         INV_HEADER_ERR, ...)
  */
 extern int input_file_header(void);
+
+
+/**
+ * @brief Gibt der Header struct zurück , in dem die gelesene File_Header und Info_Header gespeichert sind.
+ * 
+ * @param None
+ * @retval struct , file_hdr und info_hdr. 
+ */
+extern BM_Headers get_headers(void);
+
 
 #endif /* _FILEHEADER_H */
 // EOF

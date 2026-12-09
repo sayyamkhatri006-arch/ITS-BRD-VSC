@@ -4,17 +4,17 @@
 
 
 
-
+/**
+ * @brief Die Cordinate für Dispaly.
+ */
 static Coordinate point;
 
 
-
-void renderer_init(void) //NOLINT
-{
-    GUI_clear(BLACK);
-
-}
-
+/**
+ * @brief zeichne ein Pixel auf dem Display an der gewünschte Stelle.
+ * @param breite, die X-Cordinate 
+ * @param hoehe, die Y-Cordinate
+ */
 void renderer_draw_pixel(uint32_t breite , uint32_t hoehe , uint16_t farbe) //NOLINT
 {
     point.x = breite;

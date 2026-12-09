@@ -58,6 +58,10 @@ enum HdrRow {
    ROW_BICLRIMPORTANT
 };
 
+BM_Headers bmh; // die BM_Headers um die File_Header und Info_Header zu speichern.
+
+
+
 /**
  * @brief  Gibt beide BITMAP-Header (BITMAPFILEHEADER und BITMAPINFOHEADER)
  *         auf dem LCD-Display aus (Default-Font 16 px: lcdGotoXY(1,y) belegt
@@ -143,12 +147,24 @@ static void show_file_hdr(const BITMAPFILEHEADER *file_hdr_p, const BITMAPINFOHE
 int input_file_header(void) {
    open_nxt_file(); /* naechste Datei vom PC anfordern */
    RETURN_ON_ERROR(read_hdrs()); /* Header einlesen + testen (Modul headers) */
-   BITMAPFILEHEADER file_hdr;
-   BITMAPINFOHEADER info_hdr;
-   RETURN_ON_ERROR(get_file_hdr(&file_hdr)); /* ersten Header holen */
-   RETURN_ON_ERROR(get_info_hdr(&info_hdr)); /* zweiten Header holen */
-   show_file_hdr(&file_hdr, &info_hdr);
+   
+   RETURN_ON_ERROR(get_file_hdr(&bmh.file_hdr)); /* ersten Header holen */
+   RETURN_ON_ERROR(get_info_hdr(&bmh.info_hdr)); /* zweiten Header holen */
+   show_file_hdr(&bmh.file_hdr, &bmh.info_hdr);
    return EOK;
 }
+
+
+/**
+ * @brief Gibt der Header struct zurück , in dem die gelesene File_Header und Info_Header gespeichert sind.
+ * 
+ * @param None
+ * @retval struct , file_hdr und info_hdr. 
+ */
+BM_Headers get_headers(void)
+{
+   return bmh;
+}
+
 
 // EOF

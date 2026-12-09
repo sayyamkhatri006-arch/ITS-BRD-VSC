@@ -197,6 +197,11 @@ project:
         - file: Src/usbd_cdc_if.c
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
+        - file: Src/decoder.c
+        - file: Src/colour_converter.c
+        - file: Src/image_renderer.c
+      
+
 
     - group: Middleware/USB
       files:

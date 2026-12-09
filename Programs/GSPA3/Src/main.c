@@ -22,14 +22,19 @@
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
+#include "decoder.h"
 #include "error.h"
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
+#include "headers.h"
 #include "init.h"
 #include "input.h"        /* ask_transport, init_input */
 #include "usb_clock_config.h"
 #include <timer.h>
+#include "BMP_types.h"
+
+
 
 /**
  * @brief  Main program
@@ -59,11 +64,23 @@ int main(void) {
          Display ausgeben; danach wartet input_file_header() selbst ohne
          Textausgabe auf S5 (PF5) und loescht dann das Display -- ein
          Tastendruck (egal wie lange) genuegt fuer den naechsten Header. */
-      if (EOK != input_file_header()) {
-         /* Fehler wurde bereits im Error-Handler auf dem LCD gemeldet und
+      if(EOK == input_file_header())
+      {
+         const BM_Headers BMH = get_headers(); // die gelesene Header sind geholt.
+         
+         if(EOK != decoder_decode_image(&BMH)) // dann decodieren wir die BMP-Datei
+         {
+            wait_for_s_i(BUTTON_S5);
+            continue;
+         }
+      }
+      else
+      {  
+          /* Fehler wurde bereits im Error-Handler auf dem LCD gemeldet und
             die laufende Operation abgebrochen; Meldung stehen lassen, erst
             S5 (PF5) fordert die naechste Datei an. */
          wait_for_s_i(BUTTON_S5);
+         continue;
       }
    }
 }
