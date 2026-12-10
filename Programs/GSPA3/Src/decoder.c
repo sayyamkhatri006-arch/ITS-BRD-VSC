@@ -1,12 +1,14 @@
 #include "decoder.h"
+#include "LCD_general.h"
 #include "colour_converter.h"
 #include "errorhandler.h"
 #include "input.h"
 #include "image_renderer.h"
+#include <math.h>
 #include <stdio.h>
 
 #define MAX_ANZAHL_FARBEN 256
-#define MAX_BREITE 480
+#define MAX_BREITE 6000
 #define MAX_HOEHE 320
 #define MAX_PIX_HOEHE 1600
 #define MAX_PIX_BREITE 2400
@@ -18,6 +20,9 @@
  */
 static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file);
 
+
+static RGBQUAD bild_avg[LCD_WIDTH]; 
+
 /**
  * @brief wenn in absolut Fall die Zeile zu ende ist.
  * @param hoehe_display_zeiger , die Adresse des Zeigers, die gerade auf dem Dispaly in Y-Achse zeigt.
@@ -26,11 +31,11 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file);
  */
 static int zeile_ende(uint16_t *laufer_y , uint16_t *laufer_x, uint16_t *bild_hoehe);
 
-static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x);
+static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x , uint16_t *bild_hoehe);
 
-static uint16_t bild_zeile[MAX_BREITE];
+static void zeile_ausgeben(uint16_t laufer_y, uint16_t laufer_x, uint16_t bild_hoehe);
 
-static int anzahl_p;
+static uint16_t bild_zeile[LCD_WIDTH];
 
 static uint16_t hoehe_zeiger;
 
@@ -87,11 +92,19 @@ int decoder_decode_image(const BM_Headers *bmh)
  */
 static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
 {
-    CHECK_OR_RETURN((header_file->biHeight <= MAX_PIX_HOEHE && header_file->biWidth <= MAX_BREITE),IMG_SIZE_ERR); // wenn die Bilder größer als die Max pixel höhe/breite ist dann IMG_SIZ_ERR
-    
+    //CHECK_OR_RETURN((header_file->biHeight <= MAX_PIX_HOEHE && header_file->biWidth <= MAX_PIX_BREITE),IMG_SIZE_ERR); // wenn die Bilder größer als die Max pixel höhe/breite ist dann IMG_SIZ_ERR
+
+    uint16_t bild_height = header_file->biHeight;
+    uint16_t bild_width = header_file->biWidth;
+
+
+    double height_ratio = (double)bild_height/LCD_HEIGHT;
+    double width_ratio = (double)bild_width/LCD_WIDTH;
+
+    uint16_t scale = ceil(fmax(height_ratio, width_ratio));
+
 
     uint16_t bild_hoehe = (header_file->biHeight >= MAX_HOEHE) ? MAX_HOEHE  : header_file->biHeight; // wenn die Bild höhe größer als Dispaly höhe ist, nehmen wir als Bild max höhe ist die Dispaly Max höhe.
-    uint16_t bild_breite = (header_file->biWidth >= MAX_BREITE) ? MAX_BREITE : header_file->biWidth; // wenn die Bild breite größer als Display breite ist, nehmen wir als Bild max breite ist die Dispalay Max breite.
 
     uint16_t laufer_y = 0;       // laufer für Y Achse auf dem Display
     uint16_t laufer_x = 0;       // laufer für X Achse auf dem Display
@@ -107,71 +120,49 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
         {
             switch(farbe_index)
             {
-                case 0 : RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
-                        break; // wenn die Zeile zu ende ist wir erhöhen unser Y-Display-Zeiger und setzen unser X-Display-Zeiger auf 0.
+                case 0 :
+                    RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
+                    break; // wenn die Zeile zu ende ist wir erhöhen unser Y-Display-Zeiger und setzen unser X-Display-Zeiger auf 0.
 
-                case 1 : renderer_draw_line(bild_zeile,hoehe_zeiger,laufer_x); return EOK; // Bilddatei Ende.
+                case 1 :
+                    RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
+                    return EOK; // Bilddatei Ende.
 
-                case 2 : RETURN_ON_ERROR(springe_zu(&laufer_y,&laufer_x));
-                        break; // wir addieren die X Menge an Sprünge dazu an und die Y Menge an Sprünge auch.
+                case 2 :
+                    RETURN_ON_ERROR(springe_zu(&laufer_y,&laufer_x,&bild_hoehe));
+                    break; // wir addieren die X Menge an Sprünge dazu an und die Y Menge an Sprünge auch.
 
                 default :  // Absolut Fall.
                 {
-                        int counter = 0;
-
-                        bool gerade = (farbe_index % 2 == 0) ? true : false;
-
-                        while(counter < farbe_index)
-                        {
-                            uint16_t farbe = 0;
-                            RETURN_ON_ERROR(colour_get(nxt_chr(),&farbe));      //die Farbe ermittlen
-                            if((laufer_x + 1) > bild_breite)
-                            {
-                                laufer_x = 0;
-                                if((laufer_y + 1 ) > bild_hoehe)
-                                {
-                                    ++laufer_y;
-                                    hoehe_zeiger = bild_hoehe - laufer_y;                       // hoehe_zeiger wird aktuallisiert
-                                }   
-                            }
-                            bild_zeile[laufer_x++] = farbe;
-                            ++anzahl_p;
-                            //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
-                            ++counter;
-                        }
-                        if(!gerade)
-                        {
-                            CHECK_OR_RETURN(nxt_chr() != EOF,FORMAT_ERR );  // padding byte gelesen und geprüft, ob wir am Ende sind oder nicht.
-                        }
-                        break;
+                    for(int counter = 0; counter < farbe_index; ++counter)
+                    {
+                        uint16_t farbe = 0;
+                        RETURN_ON_ERROR(colour_get(nxt_chr(),&farbe));      //die Farbe ermittlen
+                        bild_zeile[laufer_x++] = farbe;
+                        //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
+                    }
+                    if(farbe_index % 2 != 0)
+                    {
+                        CHECK_OR_RETURN(nxt_chr() != EOF,FORMAT_ERR );  // padding byte gelesen und geprüft, ob wir am Ende sind oder nicht.
+                    }
+                    break;
                 }
             }
         }
         else        // bei Normalen Fall werden einfach die Anzahl pixel und mit der Farbe index einfach die Farbe ausgegeben.
         {
-            int counter = 0;
             uint16_t farbe = 0;
             RETURN_ON_ERROR(colour_get(farbe_index,  &farbe));
+            
+            //RGBQUAD colour = get_palette888(farbe_index); 
 
-            while(counter < anzahl_pixel)
-            {   
-                if((laufer_x + 1) > bild_breite)
-                {
-                    laufer_x = 0;
 
-                    if((laufer_y + 1)  > bild_hoehe)
-                    {
-                        ++laufer_y;
-                        hoehe_zeiger = bild_hoehe - laufer_y;                             // hoehe_zeiger wird aktuallisiert
-                    }
-                }
+            for(int counter = 0; counter < anzahl_pixel; ++counter)
+            {
                 bild_zeile[laufer_x++] = farbe;
-                ++anzahl_p;
                 //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe);
-                ++counter;
             }
         }
-
     }
 
     return EOK;
@@ -180,45 +171,35 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
 
 static int zeile_ende(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoehe) //NOLINT
 {
-    if((*laufer_y + 1 ) >  *bild_hoehe)
-    {
-       return EOK; 
-    }
-
-    renderer_draw_line(bild_zeile,hoehe_zeiger,*laufer_x);       // bevor wir die Zeile überspringen wird es einfach auf dem Display ausgegeben.
-
-    *laufer_y += 1 ;            // der Zeiger wird ja einfach erhöht, weder die Höhe des Display noch die Höhe des Bildes.
-    *laufer_x = 0 ;            // der Zeiger wird auf 0 gesetzt.
+    zeile_ausgeben(*laufer_y, *laufer_x, *bild_hoehe);
+    *laufer_y += 1;
+    *laufer_x = 0;
     return EOK;
 }
 
  
-static int springe_zu(uint16_t *laufer_y , uint16_t *laufer_x) //NOLINT
+static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoehe) //NOLINT
 {
-    int x_achse = nxt_chr(); // die Anzahl X Sprunge.
-    int y_achse = nxt_chr(); // die Anzahl Y Sprunge.
+    int x_achse = nxt_chr();
+    int y_achse = nxt_chr();
+    CHECK_OR_RETURN((x_achse != EOF) && (y_achse != EOF), FORMAT_ERR);
 
-    if((*laufer_y + y_achse) > MAX_HOEHE )
+    if(y_achse > 0)                                  // neue Zeile -> alte erst ausgeben
     {
-        return EOK;
+        zeile_ausgeben(*laufer_y, *laufer_x, *bild_hoehe);
     }
-    //was passiert wenn x überlauft kommt, wird x auf 0 gesetzt und danach werden die restlichen bytes addiert.
-    if((*laufer_x + x_achse ) > MAX_BREITE )
-    {
-        *laufer_x = (*laufer_x + x_achse) - MAX_BREITE;
-        *laufer_y += y_achse; 
-    }
-    else
-    {
-        *laufer_x += x_achse;
-    }
-
-    if(*laufer_y + 1 > MAX_HOEHE - 1)
-    {
-        renderer_draw_line(bild_zeile, hoehe_zeiger, *laufer_x); // wenn wir bei Sprung in der nächste Zeile kommen , sollte wir erst die letzte Zeile ausgeben und danach 
-        *laufer_y += 1;                                                                               // Anzahl_pixel = 0 und die y achse erhöhen.
-        *laufer_x = 0;
-    } 
-    
+    *laufer_x += (uint16_t)x_achse;
+    *laufer_y += (uint16_t)y_achse;
     return EOK;
+}
+
+static void zeile_ausgeben(uint16_t laufer_y, uint16_t laufer_x, uint16_t bild_hoehe) //NOLINT
+{
+    if(laufer_y >= LCD_HEIGHT)
+    {
+        return;
+    }
+
+    uint16_t hoehe_zeiger = bild_hoehe - laufer_y - 1;
+    renderer_draw_line(bild_zeile, hoehe_zeiger, laufer_x);
 }

@@ -50,7 +50,7 @@ static void rgb_to_565_converter(void)
 {
     int length = (sizeof(palette888)/sizeof(palette888[0]));   // die länge der Palette
 
-    for(int i = 0 ; i < length - 1 ; ++i)
+    for(int i = 0 ; i < length; ++i)
     {
         palette565[i] = ((palette888[i].rgbRed >> 3) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
                         ((palette888[i].rgbGreen >> 2) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
@@ -69,4 +69,11 @@ int colour_get(uint16_t index, uint16_t *farbe)
     CHECK_OR_RETURN(index >= 0 && index <= 255,INDEX_ERR);
     *farbe = palette565[index];
     return EOK;
+}
+
+
+
+extern RGBQUAD get_palette888(int index)
+{
+    return palette888[index];
 }
