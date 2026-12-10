@@ -28,7 +28,9 @@ static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x);
 
 static uint16_t bild_zeile[MAX_BREITE];
 
-static int index;
+static int anzahl_p;
+
+static uint16_t hoehe_zeiger;
 
 
 /**
@@ -95,7 +97,7 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
         int anzahl_pixel = nxt_chr();   
         int farbe_index = nxt_chr();
 
-        uint16_t hoehe_zeiger = bild_hoehe - laufer_y;     // da der BMP datei umgekehrt gespeichert ist, beginnen wir ganz unten links an.
+        hoehe_zeiger = bild_hoehe - laufer_y;     // da der BMP datei umgekehrt gespeichert ist, beginnen wir ganz unten links an.
     
         if(anzahl_pixel == 0)   // sonderfälle
         {
@@ -125,7 +127,8 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
                                 CHECK_OR_RETURN(++laufer_y <= bild_hoehe,INDEX_ERR); 
                                 hoehe_zeiger = bild_hoehe - laufer_y;                       // hoehe_zeiger wird aktuallisiert
                             }
-                            bild_zeile[index++] = farbe;
+                            bild_zeile[laufer_x++] = farbe;
+                            ++anzahl_p;
                             //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
                             ++counter;
                         }
@@ -151,7 +154,8 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
                     CHECK_OR_RETURN(++laufer_y <= bild_hoehe,INDEX_ERR);
                     hoehe_zeiger = bild_hoehe - laufer_y;                             // hoehe_zeiger wird aktuallisiert
                 }
-                bild_zeile[index++] = farbe;
+                bild_zeile[laufer_x++] = farbe;
+                ++anzahl_p;
                 //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe);
                 ++counter;
             }
@@ -166,7 +170,9 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
 static int zeile_ende(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoehe) //NOLINT
 {
     CHECK_OR_RETURN((*laufer_y + 1 ) <= *bild_hoehe ,INDEX_ERR );
-    
+
+    renderer_draw_line(bild_zeile,hoehe_zeiger,anzahl_p);       // bevor wir die Zeile überspringen wird es einfach auf dem Display ausgegeben.
+
     *laufer_y += 1 ;            // der Zeiger wird ja einfach erhöht, weder die Höhe des Display noch die Höhe des Bildes.
     *laufer_x = 0 ;            // der Zeiger wird auf 0 gesetzt.
     return EOK;

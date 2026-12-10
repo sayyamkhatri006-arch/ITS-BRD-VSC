@@ -27,11 +27,10 @@ void renderer_draw_pixel(uint32_t breite , uint32_t hoehe , uint16_t farbe) //NO
  * @brief zeichne eine komplette Zeile von Pixel auf dem Display auf einmal
  * @param 
  */
-void renderer_draw_line(uint16_t farbezeile[],uint32_t hoehe)
+void renderer_draw_line(uint16_t farbezeile[],uint32_t hoehe , uint16_t anzahl_pixel) //NOLINT
 {
-    uint16_t length = sizeof(*farbezeile)/sizeof(farbezeile[0]);
     point.x = 0;
     point.y = hoehe;
     
-    GUI_WriteLine(point, length , farbezeile);
+    GUI_WriteLine(point, anzahl_pixel , farbezeile);
 }
