@@ -26,6 +26,9 @@ static int zeile_ende(uint16_t *laufer_y , uint16_t *laufer_x, uint16_t *bild_ho
 
 static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x);
 
+static uint16_t bild_zeile[MAX_BREITE];
+
+static int index;
 
 
 /**
@@ -87,26 +90,26 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
     uint16_t laufer_y = 0;       // laufer für Y Achse auf dem Display
     uint16_t laufer_x = 0;       // laufer für X Achse auf dem Display
  
-    while(!eof())
+    while(!eof())               // solange wir die Datei Ende nicht erreicht haben lesen wir weiter.
     {
-        int anzahl_pixel = nxt_chr();
+        int anzahl_pixel = nxt_chr();   
         int farbe_index = nxt_chr();
 
-        uint16_t hoehe_zeiger = bild_hoehe - laufer_y;
+        uint16_t hoehe_zeiger = bild_hoehe - laufer_y;     // da der BMP datei umgekehrt gespeichert ist, beginnen wir ganz unten links an.
     
-        if(anzahl_pixel == 0)
+        if(anzahl_pixel == 0)   // sonderfälle
         {
             switch(farbe_index)
             {
                 case 0 : RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
                         break; // wenn die Zeile zu ende ist wir erhöhen unser Y-Display-Zeiger und setzen unser X-Display-Zeiger auf 0.
 
-                case 1 : return EOK;
+                case 1 : return EOK; // Bilddatei Ende.
 
                 case 2 : RETURN_ON_ERROR(springe_zu(&laufer_y,&laufer_x));
                         break; // wir addieren die X Menge an Sprünge dazu an und die Y Menge an Sprünge auch.
 
-                default : 
+                default :  // Absolut Fall.
                 {
                         int counter = 0;
 
@@ -122,7 +125,8 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
                                 CHECK_OR_RETURN(++laufer_y <= bild_hoehe,INDEX_ERR); 
                                 hoehe_zeiger = bild_hoehe - laufer_y;                       // hoehe_zeiger wird aktuallisiert
                             }
-                            renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
+                            bild_zeile[index++] = farbe;
+                            //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
                             ++counter;
                         }
                         if(!gerade)
@@ -147,7 +151,8 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
                     CHECK_OR_RETURN(++laufer_y <= bild_hoehe,INDEX_ERR);
                     hoehe_zeiger = bild_hoehe - laufer_y;                             // hoehe_zeiger wird aktuallisiert
                 }
-                renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe);
+                bild_zeile[index++] = farbe;
+                //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe);
                 ++counter;
             }
         }
@@ -161,6 +166,7 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
 static int zeile_ende(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoehe) //NOLINT
 {
     CHECK_OR_RETURN((*laufer_y + 1 ) <= *bild_hoehe ,INDEX_ERR );
+    
     *laufer_y += 1 ;            // der Zeiger wird ja einfach erhöht, weder die Höhe des Display noch die Höhe des Bildes.
     *laufer_x = 0 ;            // der Zeiger wird auf 0 gesetzt.
     return EOK;
