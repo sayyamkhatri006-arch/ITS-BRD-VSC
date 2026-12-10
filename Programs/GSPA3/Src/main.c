@@ -73,6 +73,7 @@ int main(void) {
             wait_for_s_i(BUTTON_S5);
             continue;
          }
+         wait_for_s_i(BUTTON_S5);
       }
       else
       {  
