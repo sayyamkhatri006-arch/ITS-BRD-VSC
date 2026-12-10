@@ -6,6 +6,7 @@
 #include "image_renderer.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #define MAX_ANZAHL_FARBEN 256
 #define MAX_BREITE 6000
@@ -20,8 +21,16 @@
  */
 static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file);
 
+typedef struct
+{
+    uint32_t rgbRed;
+    uint32_t rgbGreen;
+    uint32_t rgbBlue;
+} RGBTRIPLE32;
 
-static RGBQUAD bild_avg[LCD_WIDTH]; 
+static RGBTRIPLE32 bild_avg[LCD_WIDTH]; 
+
+
 
 /**
  * @brief wenn in absolut Fall die Zeile zu ende ist.
@@ -29,16 +38,24 @@ static RGBQUAD bild_avg[LCD_WIDTH];
  * @param breite_display_zeiger , die Adresse des Zeigers, die gerade auf dem Display in X-Achse zeigt.
  * @retval EOK , ob alles richitg war , sonst die fehlermeldung
  */
-static int zeile_ende(uint16_t *laufer_y , uint16_t *laufer_x, uint16_t *bild_hoehe);
+static int zeile_ende(void);
 
 static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x , uint16_t *bild_hoehe);
 
-static void zeile_ausgeben(uint16_t laufer_y, uint16_t laufer_x, uint16_t bild_hoehe);
+static void zeile_ausgeben(void);
+
+static void verkleinere_x(RGBQUAD colour);
 
 static uint16_t bild_zeile[LCD_WIDTH];
 
-static uint16_t hoehe_zeiger;
 
+static uint16_t laufer_sx = 0;
+static uint16_t laufer_bx = 0;
+
+static uint16_t laufer_sy = 0;
+static uint16_t laufer_by = 0;
+
+static uint16_t scale;
 
 /**
  * @brief decodiere die BMP-Datei , indem die Farbepalette gelesen wird und auch in 16 bit wert die Farben umgewandelt werden.
@@ -101,31 +118,34 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
     double height_ratio = (double)bild_height/LCD_HEIGHT;
     double width_ratio = (double)bild_width/LCD_WIDTH;
 
-    uint16_t scale = ceil(fmax(height_ratio, width_ratio));
+    scale = ceil(fmax(height_ratio, width_ratio));
 
+    memset(bild_avg, 0, sizeof(bild_avg));
 
-    uint16_t bild_hoehe = (header_file->biHeight >= MAX_HOEHE) ? MAX_HOEHE  : header_file->biHeight; // wenn die Bild höhe größer als Dispaly höhe ist, nehmen wir als Bild max höhe ist die Dispaly Max höhe.
-
+    uint16_t bild_hoehe = LCD_HEIGHT;
     uint16_t laufer_y = 0;       // laufer für Y Achse auf dem Display
     uint16_t laufer_x = 0;       // laufer für X Achse auf dem Display
- 
+
+    laufer_bx = 0;
+    laufer_by = 0;
+    laufer_sx = 0;
+    laufer_sy = 0;
+
     while(!eof())               // solange wir die Datei Ende nicht erreicht haben lesen wir weiter.
     {
         int anzahl_pixel = nxt_chr();   
         int farbe_index = nxt_chr();
 
-        hoehe_zeiger = bild_hoehe - laufer_y - 1;     // da der BMP datei umgekehrt gespeichert ist, beginnen wir ganz unten links an.
-    
         if(anzahl_pixel == 0)   // sonderfälle
         {
             switch(farbe_index)
             {
                 case 0 :
-                    RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
+                    RETURN_ON_ERROR(zeile_ende());
                     break; // wenn die Zeile zu ende ist wir erhöhen unser Y-Display-Zeiger und setzen unser X-Display-Zeiger auf 0.
 
                 case 1 :
-                    RETURN_ON_ERROR(zeile_ende(&laufer_y,&laufer_x,&bild_hoehe));
+                    RETURN_ON_ERROR(zeile_ende());
                     return EOK; // Bilddatei Ende.
 
                 case 2 :
@@ -136,10 +156,8 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
                 {
                     for(int counter = 0; counter < farbe_index; ++counter)
                     {
-                        uint16_t farbe = 0;
-                        RETURN_ON_ERROR(colour_get(nxt_chr(),&farbe));      //die Farbe ermittlen
-                        bild_zeile[laufer_x++] = farbe;
-                        //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe); // die Pixel ausgeben und die Läufer erhöhnen
+                        RGBQUAD colour = get_palette888(nxt_chr());
+                        verkleinere_x(colour);
                     }
                     if(farbe_index % 2 != 0)
                     {
@@ -150,17 +168,11 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
             }
         }
         else        // bei Normalen Fall werden einfach die Anzahl pixel und mit der Farbe index einfach die Farbe ausgegeben.
-        {
-            uint16_t farbe = 0;
-            RETURN_ON_ERROR(colour_get(farbe_index,  &farbe));
-            
-            //RGBQUAD colour = get_palette888(farbe_index); 
-
-
+        {   
+            RGBQUAD colour = get_palette888(farbe_index); 
             for(int counter = 0; counter < anzahl_pixel; ++counter)
             {
-                bild_zeile[laufer_x++] = farbe;
-                //renderer_draw_pixel(laufer_x++, hoehe_zeiger, farbe);
+                verkleinere_x(colour);
             }
         }
     }
@@ -169,11 +181,9 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
 }
 
 
-static int zeile_ende(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoehe) //NOLINT
+static int zeile_ende(void) //NOLINT
 {
-    zeile_ausgeben(*laufer_y, *laufer_x, *bild_hoehe);
-    *laufer_y += 1;
-    *laufer_x = 0;
+    zeile_ausgeben();
     return EOK;
 }
 
@@ -186,20 +196,57 @@ static int springe_zu(uint16_t *laufer_y, uint16_t *laufer_x, uint16_t *bild_hoe
 
     if(y_achse > 0)                                  // neue Zeile -> alte erst ausgeben
     {
-        zeile_ausgeben(*laufer_y, *laufer_x, *bild_hoehe);
+        //zeile_ausgeben(*laufer_y, *laufer_x, *bild_hoehe);
     }
     *laufer_x += (uint16_t)x_achse;
     *laufer_y += (uint16_t)y_achse;
     return EOK;
 }
 
-static void zeile_ausgeben(uint16_t laufer_y, uint16_t laufer_x, uint16_t bild_hoehe) //NOLINT
+static void zeile_ausgeben(void) //NOLINT
 {
-    if(laufer_y >= LCD_HEIGHT)
+    laufer_sy++;
+    if(laufer_sy == scale)
     {
-        return;
+        laufer_sy = 0;
+        laufer_sx = 0;
+        for(int i = 0; i < laufer_bx; ++i)
+        {
+            RGBTRIPLE32 *cur = &bild_avg[i];
+            cur->rgbRed /= scale * scale;
+            cur->rgbBlue /= scale * scale;
+            cur->rgbGreen /= scale * scale;
+
+            bild_zeile[i] = ((cur->rgbRed >> 3) << 11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
+                            ((cur->rgbGreen >> 2) << 5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
+                            ((cur->rgbBlue >> 3));             // blau schneiden 3 bit und schieben .
+        
+            cur->rgbRed = 0;
+            cur->rgbBlue = 0;
+            cur->rgbGreen = 0;
+        }
+
+        uint16_t hoehe_zeiger = LCD_HEIGHT - laufer_by - 1;
+        renderer_draw_line(bild_zeile, hoehe_zeiger, laufer_bx);
+
+        laufer_by++;
     }
 
-    uint16_t hoehe_zeiger = bild_hoehe - laufer_y - 1;
-    renderer_draw_line(bild_zeile, hoehe_zeiger, laufer_x);
+    laufer_bx = 0;
+}
+
+static void verkleinere_x(RGBQUAD colour)
+{
+    RGBTRIPLE32 *cur = &bild_avg[laufer_bx];
+
+    cur->rgbRed += colour.rgbRed;
+    cur->rgbBlue += colour.rgbBlue;
+    cur->rgbGreen += colour.rgbGreen;
+
+    laufer_sx++;
+    if(laufer_sx == scale)
+    {
+        laufer_sx = 0;
+        laufer_bx++;
+    }
 }
