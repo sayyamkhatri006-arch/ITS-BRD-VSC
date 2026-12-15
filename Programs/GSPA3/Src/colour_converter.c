@@ -1,4 +1,5 @@
 #include "colour_converter.h"
+#include "LCD_general.h"
 #include "errorhandler.h"
 #include "input.h"
 
@@ -14,13 +15,16 @@ static RGBQUAD palette888[MAX_ANZAHL_FARBEN];
 /**
  * @brief die aus 3 Bytes zu 2 Bytes Convertierte Platte ( 2 bytes für RGB ( R = 5 , G = 5 , B = 5))
  */
-static uint16_t palette565[MAX_ANZAHL_FARBEN];
+static COLOR palette565[MAX_ANZAHL_FARBEN];
 
 /**
  * @brief convertiert einfach die 3 RGB Bytes zu einem 2 Byte palette.
  * @param None
  */
 static void rgb_to_565_converter(void);
+
+
+static int gegebene_elemente;
 
 
 /**
@@ -30,14 +34,16 @@ static void rgb_to_565_converter(void);
  */
 int colour_read_palette(const BITMAPINFOHEADER *info_header)
 {
-    int gegebene_elemente = (info_header->biClrUsed) == 0 ? MAX_ANZAHL_FARBEN : (int)info_header->biClrUsed;      // anzahl der Farben aus der Datei genommen für die Überprüfung,
-                                                                                                        // wie viel farben wir in unsere Palette speichern müssen.
+    //Anzahl der Farben, die wir lesen und in unsere Palette888 speichern.
+    gegebene_elemente = (info_header->biClrUsed) == 0 ? MAX_ANZAHL_FARBEN : (int)info_header->biClrUsed;   
     
-    int gelesene_elemente = read_file((char *)palette888, sizeof(palette888[0]), (uint32_t)gegebene_elemente); // die eigentliche gelesene Elemente.
+    // die eigentliche gelesene Elemente.
+    int gelesene_elemente = read_file((char *)palette888, sizeof(palette888[0]), (uint32_t)gegebene_elemente); 
 
-    CHECK_OR_RETURN(gegebene_elemente == gelesene_elemente,READ_ERR); // wenn es true ist , heißt es , dass alle Farben gelesen wurden, sonst nicht (READ_ERROR).
+    CHECK_OR_RETURN(gegebene_elemente == gelesene_elemente,READ_ERR); //true heißt, dass alle Farben gelesen wurden, sonst(READ_ERROR).
 
-    rgb_to_565_converter();  //danach wird hier einfach die RGB ( 888 ) = 3 Byte groß zu einem = 2 byte großer Wert (565) umgewandelt. 
+    //danach wird hier einfach die RGB( 888 ) = 3 Byte groß zu einem = 2 byte großer Wert (565) umgewandelt.
+    rgb_to_565_converter();   
 
     return EOK;
 }
@@ -48,7 +54,7 @@ int colour_read_palette(const BITMAPINFOHEADER *info_header)
  */
 static void rgb_to_565_converter(void)
 {
-    int length = (sizeof(palette888)/sizeof(palette888[0]));   // die länge der Palette
+    int length = gegebene_elemente;                                     // die Länge der Palette.
 
     for(int i = 0 ; i < length; ++i)
     {
@@ -64,7 +70,7 @@ static void rgb_to_565_converter(void)
  * @param farbe , die adresse , wo die Farbe gespeichert werden soll
  * @param EOK , wenn alles geklappt hat sonst fehlermeldung.
  */
-int colour_get(uint16_t index, uint16_t *farbe)
+int colour_get(uint16_t index, COLOR *farbe)
 {   
     CHECK_OR_RETURN(index >= 0 && index <= 255,INDEX_ERR);
     *farbe = palette565[index];
@@ -72,8 +78,12 @@ int colour_get(uint16_t index, uint16_t *farbe)
 }
 
 
-
-extern RGBQUAD get_palette888(int index)
+/**
+ * @brief Gibt die Platte888 zurück
+ * @param index, die Index für die Farbe in palette888
+ * @retval RGBQUAD , die Farbe aus der Palette888
+ */
+RGBQUAD get_palette888(int index)
 {
     return palette888[index];
 }

@@ -66,7 +66,7 @@ int main(void) {
          Tastendruck (egal wie lange) genuegt fuer den naechsten Header. */
       if(EOK == input_file_header())
       {
-         const BM_Headers BMH = get_headers(); // die gelesene Header sind geholt.
+         const BM_Headers BMH = get_headers(); // die gelesene Header sind geholt und als final festgelegt.
          
          if(EOK != decoder_decode_image(&BMH)) // dann decodieren wir die BMP-Datei
          {

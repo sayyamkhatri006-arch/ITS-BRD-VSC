@@ -58,7 +58,7 @@ enum HdrRow {
    ROW_BICLRIMPORTANT
 };
 
-BM_Headers bmh; // die BM_Headers um die File_Header und Info_Header zu speichern.
+BM_Headers bmh; // die BM_Headers struct um die File_Header und Info_Header zu speichern.
 
 
 

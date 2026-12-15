@@ -18,7 +18,11 @@ extern int colour_read_palette(const BITMAPINFOHEADER *info_header);
  */
 extern int colour_get(uint16_t index, uint16_t *farbe);
 
-
+/**
+ * @brief Gibt die Platte888 zurück
+ * @param index, die Index für die Farbe in palette888
+ * @retval RGBQUAD , die Farbe aus der Palette888
+ */
 extern RGBQUAD get_palette888(int index);
 
 #endif
