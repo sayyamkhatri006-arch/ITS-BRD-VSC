@@ -18,16 +18,16 @@
 
 /**
  * @brief decodiere die RLE8 pixel daten und gebe auf dem Display aus
- * @param header_file, ist die Adresse der Headers_file.
+ * @param info_file, ist die Adresse der Headers_file.
  * @retval EOK , wenn alles in Ordnung ist , sonst fehlermeldung.
  */
-static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file);
+static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *info_file);
 
 typedef struct
 {
-    uint32_t rgbRed;
-    uint32_t rgbGreen;
-    uint32_t rgbBlue;
+    uint32_t rgb_red;
+    uint32_t rgb_green;
+    uint32_t rgb_blue;
 } RGBTRIPLE32;
 
 /**
@@ -75,8 +75,10 @@ int decoder_decode_image(const BM_Headers *bmh)
 
     uint32_t anzahl_farben = bmh->info_hdr.biClrUsed == 0 ?  MAX_ANZAHL_FARBEN : bmh->info_hdr.biClrUsed;  // die Anzahl farben bei 0 Fall auch berücksichtgt werden.                                                        
     
+    // NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)
     uint32_t gelesene_bytes = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) + (anzahl_farben * 4); // bis jetzt gelesene Anzahl an  Bytes 
                                                                                                     // (header_file = 14 bytes , info_file = 40 bytes , Platte = anzahl_farben * 4)
+    // NOLINTEND(bugprone-implicit-widening-of-multiplication-result)
 
     CHECK_OR_RETURN((bmh->file_hdr.bfOffBits >= gelesene_bytes),INDEX_ERR); // wenn wir mehr bytes gelesen haben und nicht vor dem Pixel Daten stehen , es ist ein Index error.
 
@@ -105,12 +107,14 @@ int decoder_decode_image(const BM_Headers *bmh)
 
 /**
  * @brief decodiere die RLE8 pixel daten und gebe auf dem Display aus
- * @param header_file, ist die Adresse der Headers_file.
+ * @param info_file, ist die Adresse der Headers_file.
  * @retval EOK , wenn alles in Ordnung ist , sonst fehlermeldung.
  */
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *info_file)
 {
     //rbg_summe alten werten löschen, damit nicht die Vorherigen Werte zusammen aufsummiert werden.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(rgb_summe, 0, sizeof(rgb_summe)); 
 
     uint16_t bild_h = info_file->biHeight;  
@@ -214,17 +218,17 @@ static int zeile_ausgeben(void)
         {
             RGBTRIPLE32 *cur = &rgb_summe[i];
 
-            cur->rgbRed /= scale * scale; // alle Summen der Pixel bis zur scale / anzahl der summierte Pixel
-            cur->rgbBlue /= scale * scale;
-            cur->rgbGreen /= scale * scale;
+            cur->rgb_red /= scale * scale; // alle Summen der Pixel bis zur scale / anzahl der summierte Pixel
+            cur->rgb_blue /= scale * scale;
+            cur->rgb_green /= scale * scale;
 
-            ausgabe_zeile[i] = ((cur->rgbRed >> 3) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
-                               ((cur->rgbGreen >> 2) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
-                               ((cur->rgbBlue >> 3));             // blau schneiden 3 bit und schieben .
+            ausgabe_zeile[i] = ((cur->rgb_red >> 3) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
+                               ((cur->rgb_green >> 2) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
+                               ((cur->rgb_blue >> 3));             // blau schneiden 3 bit und schieben .
         
-            cur->rgbRed = 0;
-            cur->rgbBlue = 0;
-            cur->rgbGreen = 0;
+            cur->rgb_red = 0;
+            cur->rgb_blue = 0;
+            cur->rgb_green = 0;
         }
 
         if(bild_y < LCD_HEIGHT) // es muss immer im gültigen Bereich gezeichnet werden.
@@ -251,9 +255,9 @@ static void verkleinere_x(RGBQUAD colour)
 {
     RGBTRIPLE32 *sum = &rgb_summe[bild_x];
     //Wir addieren alle Farben bis wir die Scale erreicht haben, unsere Verkleinierungsfaktor und danach wird das Bild_Pixel_x erhöht für andere Bildpixel.
-    sum->rgbRed += colour.rgbRed;        
-    sum->rgbBlue += colour.rgbBlue;
-    sum->rgbGreen += colour.rgbGreen;
+    sum->rgb_red += colour.rgbRed;        
+    sum->rgb_blue += colour.rgbBlue;
+    sum->rgb_green += colour.rgbGreen;
 
     x_count++;              //x_count wird immer erhöht, damit wir wissen, wann wir zur Scale erreicht haben.                      
     if(x_count == scale)    // wenn wir auf der Scale sind wird aus mehreren pixel 1 verkleinertes Bild Pixel fertig und kann für das nächste Bildpixel weitermachen.

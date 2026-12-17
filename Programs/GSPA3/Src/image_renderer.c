@@ -39,5 +39,3 @@ void renderer_draw_line(uint16_t farbezeile[], uint32_t hoehe, uint16_t anzahl_p
 
     GUI_WriteLine(point, anzahl_pixel , farbezeile);
 }
-
-

@@ -1,0 +1,9 @@
+{
+    "targetSet": {
+        "GSPA3": {
+            "activeTargetType": "ITSboard"
+        }
+    },
+    "activeSolution": "../GSPA3.csolution.yml",
+    "activeTarget": "ITSboard"
+}
