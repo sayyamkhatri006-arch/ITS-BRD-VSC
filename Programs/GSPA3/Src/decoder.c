@@ -108,13 +108,13 @@ int decoder_decode_image(const BM_Headers *bmh)
  * @param header_file, ist die Adresse der Headers_file.
  * @retval EOK , wenn alles in Ordnung ist , sonst fehlermeldung.
  */
-static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
+static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *info_file)
 {
     //rbg_summe alten werten löschen, damit nicht die Vorherigen Werte zusammen aufsummiert werden.
     memset(rgb_summe, 0, sizeof(rgb_summe)); 
 
-    uint16_t bild_h = header_file->biHeight;  
-    uint16_t bild_w = header_file->biWidth;
+    uint16_t bild_h = info_file->biHeight;  
+    uint16_t bild_w = info_file->biWidth;
 
     //ratios sagen uns, wie größ das Bild ist als unser LCD
     double h_ratio = (double)bild_h/LCD_HEIGHT;
@@ -143,17 +143,17 @@ static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *header_file)
         {
             switch(farbe_index)
             {
-                case 0 :
+                case 0 : // wenn die Zeile zu ende ist, wir geben schon bis jetzt gelesen Teil auf dem Display aus.
                     RETURN_ON_ERROR(zeile_ausgeben());
-                    break; // wenn die Zeile zu ende ist, wir geben schon bis jetzt gelesen Teil auf dem Display aus.
+                    break; 
 
-                case 1 :
+                case 1 : // Bilddatei Ende. 
                     RETURN_ON_ERROR(zeile_ausgeben());
-                    return EOK; // Bilddatei Ende. 
+                    return EOK; 
 
-                case 2 :
+                case 2 : // wir addieren die X Menge an Sprünge dazu an und die Y Menge an Sprünge auch.
                     RETURN_ON_ERROR(springe_zu(&y_pos,&x_pos));
-                    break; // wir addieren die X Menge an Sprünge dazu an und die Y Menge an Sprünge auch.
+                    break; 
 
                 default :  // Absolut Fall >= 3 , Dann Farbe_index N anzahl an einzelnen Farben.
                 {
@@ -238,7 +238,7 @@ static int zeile_ausgeben(void)
         }
        
     }
-    
+
     bild_x = 0; 
     return EOK;
 }
