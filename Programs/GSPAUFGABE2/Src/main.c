@@ -39,7 +39,7 @@ int main(void)
 
     while (1)
     {
-        if (mess_pin_an)      // Wenn es High ist wird es low gemacht.
+        /*if (mess_pin_an)      // Wenn es High ist wird es low gemacht.
         {
             GPIOE->BSRR = MESS_PIN_LOOP AUS;   // low (FALSE)
             mess_pin_an = LOW;
@@ -48,7 +48,8 @@ int main(void)
         {
             GPIOE->BSRR = MESS_PIN_LOOP;          // high  (TRUE)
             mess_pin_an = HIGH;  
-        }
+        }*/
+        
 
 
         if (s6_pressed())   // wir prüfen , ob s6 gedürck ist oder nicht.

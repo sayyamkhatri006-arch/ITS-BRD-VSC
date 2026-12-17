@@ -13,8 +13,8 @@
 #define MAX_HOEHE 320
 #define MAX_PIX_HOEHE 1600
 #define MAX_PIX_BREITE 2400
-#define POS_11 11
-#define POS_5 5
+#define POS_11 11U
+#define POS_5 5U
 
 /**
  * @brief decodiere die RLE8 pixel daten und gebe auf dem Display aus
@@ -110,11 +110,9 @@ int decoder_decode_image(const BM_Headers *bmh)
  * @param info_file, ist die Adresse der Headers_file.
  * @retval EOK , wenn alles in Ordnung ist , sonst fehlermeldung.
  */
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
-static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *info_file)
+static int decode_rle8_und_display_pixel(const BITMAPINFOHEADER *info_file) //NOLINT
 {
     //rbg_summe alten werten löschen, damit nicht die Vorherigen Werte zusammen aufsummiert werden.
-    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(rgb_summe, 0, sizeof(rgb_summe)); 
 
     uint16_t bild_h = info_file->biHeight;  
@@ -222,11 +220,11 @@ static int zeile_ausgeben(void)
             cur->rgb_blue /= scale * scale;
             cur->rgb_green /= scale * scale;
 
-            ausgabe_zeile[i] = ((cur->rgb_red >> 3) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
-                               ((cur->rgb_green >> 2) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
-                               ((cur->rgb_blue >> 3));             // blau schneiden 3 bit und schieben .
+            ausgabe_zeile[i] = ((cur->rgb_red >> 3U) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
+                               ((cur->rgb_green >> 2U) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
+                               (cur->rgb_blue >> 3U);             // blau schneiden 3 bit und schieben .
         
-            cur->rgb_red = 0;
+            cur->rgb_red = 0; 
             cur->rgb_blue = 0;
             cur->rgb_green = 0;
         }

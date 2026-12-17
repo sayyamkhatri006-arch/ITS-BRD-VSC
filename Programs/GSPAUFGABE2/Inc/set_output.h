@@ -12,7 +12,7 @@
 #define ANZAHL_STELLEN 12
 
 
-extern bool print;
+
 extern char winkel[ANZAHL_STELLEN];       // Damit die Zahl in einem String umgewandelt wird.
 extern int index;
 
@@ -54,8 +54,10 @@ void update_display(void);
  */
 void output_measure_pin(bool high);
 
-
-void display_ausgabe();
+/**
+ * @brief Gibt pro Aufruf hoechstens ein Zeichen von der Winkel aus.
+ */
+void display_ausgabe_angle();
 
 /**
  * @brief Gibt pro Aufruf hoechstens ein Zeichen von der Geschwindigkeit aus.

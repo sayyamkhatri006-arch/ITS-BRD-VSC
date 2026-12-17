@@ -15,6 +15,10 @@
 #define POS_NR_FUENFUNDZWANZIG 25
 #define AUS << 16u
 #define MESS_PIN_DISPLAY (0x01u << 0u)   // PE0 = OUT8, nur fuer Oszi-Messung
+#define MESS_PIN_LOOP (0x01u << 1u)   // PE1 = OUT9, nur fuer Oszi-Messung
+#define AUS <<16u
+#define LOW 0
+#define HIGH 1
 
 
 static char letzte_winkel[ANZAHL_STELLEN];
@@ -22,10 +26,11 @@ static char letzte_geschwindigkeit[ANZAHL_STELLEN];
 
 #include "stm32f4xx.h"
 
-bool print;
+
 char winkel[ANZAHL_STELLEN];       // Damit die Zahl in einem String umgewandelt wird.
 int index;
 
+static bool print_angle;
 static bool print_speed;                    // NEU: noch Zeichen von der Geschwindigkeit auszugeben?
 static char speed_puffer[ANZAHL_STELLEN];   // NEU: Geschwindigkeit als String (wie winkel[])
 static int index_speed;                     // NEU: welches Zeichen als naechstes dran ist (wie index)
@@ -43,7 +48,7 @@ void init_display()
     memset(letzte_winkel, 0, sizeof(letzte_winkel));                    // gespeicherte Anzeige loeschen
     memset(letzte_geschwindigkeit, 0, sizeof(letzte_geschwindigkeit)); // man gibt wie viel Bytes man verändern will mit welchem Wert und in welcher Adresse.
 
-    print = false;          // NEU: nach dem Reset ist vom Winkel nichts mehr halb ausgegeben
+    print_angle = false;          // NEU: nach dem Reset ist vom Winkel nichts mehr halb ausgegeben
     print_speed = false;    // NEU: von der Geschwindigkeit auch nicht
 
     GUI_clear(GREEN);
@@ -65,18 +70,12 @@ void display_angle(void)
     double angle;
     
     calculate_angle(&angle);    // Winkelberechnung
-    if(!print)
+    if(!print_angle)
     {
         sprintf(winkel, "%8.1f", angle);  // in einem String umwandeln (8 Zeichen, 1 Nachkommastelle)
-
-      //  if(get_last_angel()!= angle)      // wenn die Winkel geändert wurde nur dann ausgegeben.
-        {
-            print = true;
-            index = 0;
-        }   
-    }
-
-                             
+        print_angle = true;               // da jetzt die Winkel geändert wurde, kann man print auf true setzen
+        index = 0;                        // und die Index vom vorne Starten.
+    }                         
 }
 
 /**
@@ -120,9 +119,9 @@ void update_display(void)
         display_speed();
     }
 
-    if (print)                      // GEÄNDERT: jeden Durchlauf hoechstens 1 Zeichen:
+    if(print_angle)                      // GEÄNDERT: jeden Durchlauf hoechstens 1 Zeichen:
     {
-        display_ausgabe();          // GEÄNDERT: erst die Zeichen vom Winkel
+        display_ausgabe_angle();          // GEÄNDERT: erst die Zeichen vom Winkel
     }
     else
     {
@@ -130,28 +129,37 @@ void update_display(void)
     }
 }
 
-void display_ausgabe()
+void display_ausgabe_angle()
 {
-    if(print)
+   
+    if(winkel[index] == '\0')
     {
-        if(winkel[index] == '\0')
-        {
-            print = false;
-
-            return;
-        }
-        if(letzte_winkel[index] != winkel[index])
-        {
-            lcdGotoXY(POS_NR_FUENFUNDZWANZIG+index, POS_NR_VIER); // als letzte_winkel spreichern ,damit wir später vergleichen können, 
-                                      //ob es sich geändert hat , wenn ja dann wo ?
-                                      // strlcpy copiert ein String mit einer festerlänge , die man angibt.
-            lcdPrintC(winkel[index]);
-            letzte_winkel[index] = winkel[index]; 
-            
-        }
-        ++index;
+        print_angle = false;
+        return;
     }
+    if(letzte_winkel[index] != winkel[index])
+    {
+        
+        
+            
+           
+                     // Beim Low wird es high gemacht.
+        
+                // high  (TRUE)
+            
+        GPIOE->BSRR = MESS_PIN_LOOP;   // low (FALSE)
+
+        lcdGotoXY(POS_NR_FUENFUNDZWANZIG+index, POS_NR_VIER); // als letzte_winkel spreichern ,damit wir später vergleichen können, 
+                                                                     //ob es sich geändert hat , wenn ja dann wo ?
+                                                                     // strlcpy copiert ein String mit einer festerlänge , die man angibt.
+        lcdPrintC(winkel[index]);
+
+        GPIOE->BSRR = MESS_PIN_LOOP AUS;      
+        letzte_winkel[index] = winkel[index]; 
+    }
+    ++index;
 }
+
 
 
 /**

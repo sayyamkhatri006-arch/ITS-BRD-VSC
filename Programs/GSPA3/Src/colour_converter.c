@@ -3,9 +3,9 @@
 #include "errorhandler.h"
 #include "input.h"
 
-#define MAX_ANZAHL_FARBEN 256
-#define POS_11 11
-#define POS_5 5
+#define MAX_ANZAHL_FARBEN 256U
+#define POS_11 11U
+#define POS_5 5U
 
 /**
  * @brief die gelesene Palette 4 Byte groß ( 3 bytes für RGB und 1 Reseviert)
@@ -35,7 +35,7 @@ static int gegebene_elemente;
 int colour_read_palette(const BITMAPINFOHEADER *info_header)
 {
     //Anzahl der Farben, die wir lesen und in unsere Palette888 speichern.
-    gegebene_elemente = (info_header->biClrUsed) == 0 ? MAX_ANZAHL_FARBEN : (int)info_header->biClrUsed;   
+    gegebene_elemente = info_header->biClrUsed == 0 ? MAX_ANZAHL_FARBEN : (int)info_header->biClrUsed;   
     
     // die eigentliche gelesene Elemente.
     int gelesene_elemente = read_file((char *)palette888, sizeof(palette888[0]), (uint32_t)gegebene_elemente); 
@@ -58,9 +58,9 @@ static void rgb_to_565_converter(void)
 
     for(int i = 0 ; i < length; ++i)
     {
-        palette565[i] = ((palette888[i].rgbRed >> 3) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
-                        ((palette888[i].rgbGreen >> 2) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
-                        ((palette888[i].rgbBlue >> 3));                 // blau schneiden 3 bit und schieben .
+        palette565[i] = ((palette888[i].rgbRed >> 3U) << POS_11)|        // rot schneiden 3 bit und schieben 11 stelle nach links
+                        ((palette888[i].rgbGreen >> 2U) << POS_5)|       // grün schneiden 2 bit und schieben 5 stelle nach links
+                        (palette888[i].rgbBlue >> 3U);                 // blau schneiden 3 bit und schieben .
     }
 }
 
